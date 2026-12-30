@@ -1,6 +1,6 @@
 # Hydro One Green Button for Home Assistant
 
-A HACS custom integration that imports electricity usage from Hydro One's Green Button **Download My Data (DMD)** XML export.
+A custom integration distributed through the Home Assistant Marketplace that imports electricity usage from Hydro One's Green Button **Download My Data (DMD)** XML export.
 
 ## Features
 
@@ -15,11 +15,15 @@ A HACS custom integration that imports electricity usage from Hydro One's Green 
 - Rebuilds both complete cumulative series when readings or configured rates change, so later exports can fill gaps in earlier partial days.
 - Does not store or use Hydro One credentials.
 
-## Install with HACS
+## Install from the Home Assistant Marketplace
 
-1. In HACS, open **Integrations** and choose **Custom repositories**.
-2. Add `https://github.com/dvinceXX/home-assistant-hydro-one-green-button` with category **Integration**.
-3. Install **Hydro One Green Button** and restart Home Assistant.
+1. In Home Assistant, open **Settings → Marketplace**.
+2. Select **Add from link**.
+3. Enter `https://github.com/dvinceXX/home-assistant-hydro-one-green-button` and add the repository. If prompted, choose **Integration** as the content type.
+4. Open **Hydro One Green Button** in the Marketplace and select **Install**.
+5. After installation, add the integration under **Settings → Devices & services** if its setup page does not open automatically.
+
+The Marketplace is built into Home Assistant 2026.11 and newer. On older Home Assistant versions, install the integration using HACS and its **Custom repositories** option.
 
 ## Configure
 
@@ -83,6 +87,17 @@ To configure rates for a future OEB change, open **Settings → Devices & servic
 ## Historical statistics correction
 
 On the first setup after this update, the integration clears and rebuilds only its own historical_energy and historical_cost statistics over the imported history range. This corrects the previous energy interval-end timestamps and recalculates historical costs using the effective-date rate schedule. Other Home Assistant statistics are not cleared. The one-time migration is recorded in the config entry so normal restarts do not repeat the cleanup.
+
+## Statistics maintenance and recovery
+
+The integration provides two maintenance buttons on its Hydro One device:
+
+- **Reset Statistics** clears the integration's historical energy and historical cost long-term statistics over the imported history range, then rebuilds both external series from the readings already loaded by the integration. It does not reread the XML files.
+- **Full Reset & Reimport** rereads the configured XML file or folder, rebuilds the deduplicated interval set from the source files, clears those same two Hydro One external statistics, and republishes the energy and cost series. Original XML files are never deleted.
+
+Both buttons require two presses within 30 seconds. The first press creates a Home Assistant persistent notification explaining the pending operation; the second press confirms it. A single press does not change data.
+
+The integration does not maintain a persistent per-reading import ledger. Its normal duplicate handling is performed while parsing and merging the XML exports, so a full reimport reconstructs that reading set from the source files. The TOU-rate sensor's Recorder-managed statistics are deliberately left untouched. These actions only clear this integration's two external statistic IDs and do not delete unrelated Home Assistant statistics or recorder state history.
 
 ## Important calculation details
 

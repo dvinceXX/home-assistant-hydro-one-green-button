@@ -38,5 +38,15 @@
       "permission_denied": "Home Assistant does not have permission to read this path.",
       "invalid_file": "No supported Green Button XML usage data could be read from this file or folder."
     }
+  },
+  "entity": {
+    "button": {
+      "reset_statistics": {
+        "name": "Reset Statistics"
+      },
+      "full_reset_reimport": {
+        "name": "Full Reset & Reimport"
+      }
+    }
   }
 }
