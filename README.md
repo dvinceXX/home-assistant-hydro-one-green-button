@@ -84,6 +84,17 @@ To configure rates for a future OEB change, open **Settings → Devices & servic
 
 On the first setup after this update, the integration clears and rebuilds only its own historical_energy and historical_cost statistics over the imported history range. This corrects the previous energy interval-end timestamps and recalculates historical costs using the effective-date rate schedule. Other Home Assistant statistics are not cleared. The one-time migration is recorded in the config entry so normal restarts do not repeat the cleanup.
 
+## Statistics maintenance and recovery
+
+The integration provides two maintenance buttons on its Hydro One device:
+
+- **Reset Statistics** clears the integration's historical energy, historical cost, and TOU-rate long-term statistics over the imported history range, then rebuilds the external energy and cost series from the readings already loaded by the integration. It does not reread the XML files.
+- **Full Reset & Reimport** rereads the configured XML file or folder, rebuilds the deduplicated interval set from the source files, clears the same Hydro One statistics, and republishes the energy and cost series. Original XML files are never deleted.
+
+Both buttons require two presses within 30 seconds. The first press creates a Home Assistant persistent notification explaining the pending operation; the second press confirms it. A single press does not change data.
+
+The integration does not maintain a persistent per-reading import ledger. Its normal duplicate handling is performed while parsing and merging the XML exports, so a full reimport reconstructs that reading set from the source files. These actions only clear this integration's statistic IDs and do not delete unrelated Home Assistant statistics or recorder state history.
+
 ## Important calculation details
 
 - Interval energy is assumed to be consumed evenly across the interval. If an interval crosses a TOU boundary, its energy is split proportionally between the applicable rates.
