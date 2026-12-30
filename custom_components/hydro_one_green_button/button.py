@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+import asyncio
+
+from homeassistant.components import persistent_notification
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
@@ -63,7 +66,28 @@ class HydroOneResetButton(ButtonEntity):
         self._attr_icon = (
             "mdi:database-refresh" if full_reset else "mdi:chart-box-refresh-outline"
         )
+        self._armed_until = 0.0
 
     async def async_press(self) -> None:
-        """Run the selected maintenance operation."""
+        """Require a second press to confirm this destructive operation."""
+        now = asyncio.get_running_loop().time()
+        notification_id = f"{DOMAIN}_{self._attr_unique_id}_confirmation"
+        if now > self._armed_until:
+            self._armed_until = now + 30
+            operation = (
+                "FULL RESET and reimport all XML files"
+                if self._full_reset
+                else "reset and rebuild the Hydro One statistics"
+            )
+            persistent_notification.async_create(
+                self.hass,
+                f"Press **{self.name}** again within 30 seconds to {operation}. "
+                "No data has been changed yet.",
+                title="Confirm Hydro One maintenance",
+                notification_id=notification_id,
+            )
+            return
+
+        self._armed_until = 0.0
+        persistent_notification.async_dismiss(self.hass, notification_id)
         await self._reset_callback(self._full_reset)
