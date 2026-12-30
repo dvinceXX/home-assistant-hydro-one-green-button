@@ -169,6 +169,105 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         update_method=async_update_data,
         update_interval=DEFAULT_SCAN_INTERVAL,
     )
+
+    async def async_reset_statistics(full_reset: bool) -> None:
+        """Clear and rebuild Hydro One statistics from the configured XML source."""
+        nonlocal last_import_signature
+
+        # Parse and validate first. A missing or damaged XML source must never
+        # cause existing statistics to be erased.
+        if full_reset:
+            data = await hass.async_add_executor_job(
+                parse_green_button_source, source_path
+            )
+        else:
+            data = coordinator.data
+        if data is None or not data.readings:
+            raise ValueError("No Hydro One interval readings are available to rebuild")
+
+        energy_statistics = build_energy_statistics(data.readings)
+        cost_statistics = await hass.async_add_executor_job(
+            build_cost_statistics,
+            data.readings,
+            rates,
+            time_zone,
+            rate_effective_date,
+        )
+
+        first_reading = data.readings[0]
+        last_reading = data.readings[-1]
+        cleanup_start = first_reading.start - timedelta(days=1)
+        cleanup_end = (
+            last_reading.start
+            + timedelta(seconds=last_reading.duration_seconds)
+            + timedelta(days=1)
+        )
+        statistic_ids = [
+            ENERGY_STATISTIC_ID,
+            COST_STATISTIC_ID,
+            "sensor.hydro_one_tou_rate",
+        ]
+
+        await hass.async_add_executor_job(
+            clear_statistics_range,
+            get_instance(hass),
+            statistic_ids,
+            cleanup_start,
+            cleanup_end,
+        )
+
+        async_add_external_statistics(
+            hass,
+            {
+                "has_mean": False,
+                "has_sum": True,
+                "mean_type": 0,
+                "name": "Hydro One Historical Energy",
+                "source": DOMAIN,
+                "statistic_id": ENERGY_STATISTIC_ID,
+                "unit_class": "energy",
+                "unit_of_measurement": "kWh",
+            },
+            energy_statistics,
+        )
+        async_add_external_statistics(
+            hass,
+            {
+                "has_mean": False,
+                "has_sum": True,
+                "mean_type": 0,
+                "name": "Hydro One Historical Electricity Cost",
+                "source": DOMAIN,
+                "statistic_id": COST_STATISTIC_ID,
+                "unit_class": None,
+                "unit_of_measurement": "CAD",
+            },
+            cost_statistics,
+        )
+
+        if full_reset:
+            # There is no persistent per-reading import ledger: parsing the
+            # XML source rebuilds the deduplicated reading set from scratch.
+            last_import_signature = tuple(
+                (reading.start, reading.duration_seconds, reading.energy_kwh)
+                for reading in data.readings
+            )
+            coordinator.async_set_updated_data(data)
+
+        _LOGGER.warning(
+            "Hydro One %s completed: cleared statistics %s through %s; "
+            "rebuilt %d energy and %d cost points from %d intervals",
+            "full reset and XML reimport" if full_reset else "statistics reset",
+            cleanup_start,
+            cleanup_end,
+            len(energy_statistics),
+            len(cost_statistics),
+            len(data.readings),
+        )
+
+    # The button platform calls this coroutine for the two maintenance actions.
+    coordinator.async_reset_statistics = async_reset_statistics
+
     try:
         await coordinator.async_config_entry_first_refresh()
     except UpdateFailed as err:
