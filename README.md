@@ -1,6 +1,6 @@
 # Hydro One Green Button for Home Assistant
 
-A HACS custom integration that imports electricity usage from Hydro One's Green Button **Download My Data (DMD)** XML export.
+A custom integration distributed through the Home Assistant Marketplace that imports electricity usage from Hydro One's Green Button **Download My Data (DMD)** XML export.
 
 ## Features
 
@@ -15,11 +15,15 @@ A HACS custom integration that imports electricity usage from Hydro One's Green 
 - Rebuilds both complete cumulative series when readings or configured rates change, so later exports can fill gaps in earlier partial days.
 - Does not store or use Hydro One credentials.
 
-## Install with HACS
+## Install from the Home Assistant Marketplace
 
-1. In HACS, open **Integrations** and choose **Custom repositories**.
-2. Add `https://github.com/dvinceXX/home-assistant-hydro-one-green-button` with category **Integration**.
-3. Install **Hydro One Green Button** and restart Home Assistant.
+1. In Home Assistant, open **Settings → Marketplace**.
+2. Select **Add from link**.
+3. Enter `https://github.com/dvinceXX/home-assistant-hydro-one-green-button` and add the repository. If prompted, choose **Integration** as the content type.
+4. Open **Hydro One Green Button** in the Marketplace and select **Install**.
+5. After installation, add the integration under **Settings → Devices & services** if its setup page does not open automatically.
+
+The Marketplace is built into Home Assistant 2026.11 and newer. On older Home Assistant versions, install the integration using HACS and its **Custom repositories** option.
 
 ## Configure
 
