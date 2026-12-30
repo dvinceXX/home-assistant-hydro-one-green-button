@@ -1,0 +1,12 @@
+{
+  "entity": {
+    "button": {
+      "reset_statistics": {
+        "name": "Rebuild Energy & Cost Statistics"
+      },
+      "full_reset_reimport": {
+        "name": "Reimport XML & Rebuild Statistics"
+      }
+    }
+  }
+}
