@@ -202,11 +202,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             + timedelta(seconds=last_reading.duration_seconds)
             + timedelta(days=1)
         )
-        statistic_ids = [
-            ENERGY_STATISTIC_ID,
-            COST_STATISTIC_ID,
-            "sensor.hydro_one_tou_rate",
-        ]
+        # These are the two external long-term statistics owned by this
+        # integration. The TOU-rate sensor uses Recorder-managed statistics
+        # and is deliberately left untouched.
+        statistic_ids = [ENERGY_STATISTIC_ID, COST_STATISTIC_ID]
 
         await hass.async_add_executor_job(
             clear_statistics_range,
